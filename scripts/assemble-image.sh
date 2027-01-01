@@ -74,4 +74,4 @@ echo "== verify =="
 chroot "$MNT/root" sh -c 'ls -la /home/user/grate-mesa/lib/ | head -6; \
   cat /etc/lightdm/lightdm.conf.d/99-tf101-grate.conf; \
   ls /usr/share/wayland-sessions/'
-echo "done. Flash with: sudo make flash DEVICE=<device>"
+echo "done. Flash with: make flash DEVICE=<device> CONFIRM=1"

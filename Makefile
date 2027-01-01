@@ -217,7 +217,7 @@ image: mesa $(PREFIX)/tf101.img.xz
 		echo "decompressing image..."; xz -dc $(PREFIX)/tf101.img.xz > $(PREFIX)/tf101.img; fi
 	@if [ ! -f $(PREFIX)/tf101.img ]; then echo "decompress failed"; exit 1; fi
 	sudo scripts/assemble-image.sh $(PREFIX)/tf101.img
-	@echo "Image assembled at $(PREFIX)/tf101.img. Flash with: sudo make flash DEVICE=<device>"
+	@echo "Image assembled at $(PREFIX)/tf101.img. Flash with: make flash DEVICE=<device> CONFIRM=1"
 
 flash:
 	@if [ "$$CONFIRM" != "1" ]; then echo "Refusing to flash without CONFIRM=1"; exit 1; fi
