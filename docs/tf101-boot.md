@@ -103,7 +103,7 @@ Nura/„postmarketOS" (project premenovaný z postmarketOS na Nura 27. 9. 2026, 
 - [~] Fáza A.2 – download image beží na pozadí (393 MiB → /tmp/opencode/tf101/…).
 - [x] Fáza A.3–A.6 – unmount; `dd` cez `pkexec` (1 954 545 664 B); karta je GPT: sda1 EXT2 „pmOS_boot" 487M + sda2 EXT4 „pmOS_root" 1.3G; `sda2` sa mountuje; po reread-u partície súdahlasné. Interný `extlinux.conf` nesie `pmos_root_uuid` = UUID sda2 ✓. U-Boot 2025.10 bin (interná kópia,Dec 2025) má `ext2load/ext4load` → číta EXT2 ✓. Staré FAT/cache clony vyriešené (bývalý mount-error = stale udisks cache na starú FAT partíciu).
 - [x] Fáza B – boot cez dock reader: **ÚSPESH** — používateľ hlási: „je tam login prompt" (U-Boot → ext2 boot → kernel → getty na paneli; dock card reader USB storage boot overený naživo).
-- [x] Fáza B prihlásenie: `user` / `<password>` zabralo (overené sha512crypt hashom v obraze) — login na TF101 beží.
+- [x] Fáza B prihlásenie: `user` / heslo z `.env` (`TF101_PASSWORD`) zabralo (overené sha512crypt hashom v obraze) — login na TF101 beží.
 - [x] Fáza C – expand rootfs: `growpart /dev/sda 2` (2 816 000 → 14 950 367 sektorov) + `e2fsck` (vyčistil orphaned inodes po neukončenom shutdowne) + `resize2fs` → ext4 = 1 867 776×4k blokov; live overenie po mounte: `df` = **6.9G cap / 5.3G avail**. sda1 (ext2 boot) nedotknutá. GPT zálohy OK; `gpt-before/after.sfdisk` v `/tmp/opencode/tf101/`.
 - [ ] Zvyšok (podľa chuti): vrátiť kartu do docku → boot → overiť `df -h /` v tablete; `apk update && apk upgrade` (miesto je teraz); voliteľne: i3wm obráz ak bude XFC pomalý; voliteľný mini-projekt presun do eMMC (libre-tegra re-crypt + `pmbootstrap install --disk`).
 - [x] Fix po `apk upgrade` (2026-12-29): X padalo (edge `opentegra` r2 + `fbdev` r7 majú module ABI 28 vs. Nura fork `xorg-server` 21.1.26/ABI 25; `modesetting` odmieta Tegra DRM node). Vyriešené: `xorg-server` vymenený na edge `26.1.0-r0` (apk3 zvládol downgrade bez špeciálneho flagu), pôvodný `opentegra_drv.so` vrátený, dočasné xorg conf zmazané. Headless test `Xorg :7 vt8`: opentegra nenačítavaná... presnejšie — načítala sa a server beží do timeoutu (`Server terminated successfully`), libinput vidí dock klávesnicu/touchpad. Snapshot verzií pred zásahom: `/root/pkg-before-20261229.txt` (na tablete). Pozn.: `xorg-server-common` ostal Nura `999921.1.26-r0` (monitorovať; prípadne doriešiť). Budúci `apk upgrade`opäť może rozlomiť pár — recept: vyrovnaná dvojica (edge server + edge modul) alebo reflash z originálu; súborovo: `/tmp/xorg-fix notes` v tomto pláne.
@@ -339,7 +339,7 @@ Nasadené:
   lock-screen-suspend-hibernate=true; démon reštartnutý.
 - Opravený `/etc/NetworkManager/dispatcher.d/30-wifi-powersave` (teraz
   `"$1"`/`"$2"`), `/usr/share/applications/rotate-toggle.desktop`
-  (predtým obsahoval heslo `<password>`), `rotate-toggle` zisťuje rotáciu
+  (predtým obsahoval heslo — vyradené, pozri `.env.example`), `rotate-toggle` zisťuje rotáciu
   z geometrie `xrandr` (žiadny state file), overené cykli left->normal.
 - Piny do `/etc/apk/world`: libinput-libs=1.32.0-r0, libinput-udev=1.32.0-r0.
 - Bluetooth: `AutoEnable=false` v main.conf + power off (overené Powered: no).
