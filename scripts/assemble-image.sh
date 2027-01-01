@@ -83,13 +83,15 @@ ln -sf ../power-key-lock.service \
 echo "== installing user configs and scripts =="
 mkdir -p "$MNT/root/home/user/.config/labwc" "$MNT/root/home/user/.config/waybar" \
          "$MNT/root/home/user/.config/systemd/user/default.target.wants" \
-         "$MNT/root/home/user/.config/autostart" "$MNT/root/home/user/.local/bin"
+         "$MNT/root/home/user/.config/autostart" "$MNT/root/home/user/.config/foot" \
+         "$MNT/root/home/user/.local/bin"
 cp "$REPO/config/labwc/rc.xml" "$MNT/root/home/user/.config/labwc/rc.xml"
 cp "$REPO/config/labwc/autostart" "$MNT/root/home/user/.config/labwc/autostart"
 cp "$REPO/config/labwc/menu.xml" "$MNT/root/home/user/.config/labwc/menu.xml"
 chmod +x "$MNT/root/home/user/.config/labwc/autostart"
 cp "$REPO/config/waybar/config" "$MNT/root/home/user/.config/waybar/config"
 cp "$REPO/config/waybar/style.css" "$MNT/root/home/user/.config/waybar/style.css"
+cp "$REPO/config/foot/foot.ini" "$MNT/root/home/user/.config/foot/foot.ini"
 cp "$REPO/config/autostart/remmina-applet.desktop" \
     "$MNT/root/home/user/.config/autostart/remmina-applet.desktop"
 # NOTE: *.py glob must stay UNQUOTED or the shell will not expand it
