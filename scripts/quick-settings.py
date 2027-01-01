@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 # Quick settings popup (GNOME Shell style) for TF101 labwc/Wayland.
 # Layer-shell overlay: top-right, below the desktop top bar (44px), no decorations.
-# Sliders: volume (ALSA Master via amixer), brightness (sysfs, [10%, 100%]).
-# Toggles: Wi-Fi, Bluetooth, Do Not Disturb (dunstctl), Auto-brightness,
-# Keyboard (wvkbd), Airplane Mode (wifi+bt off). Power menu via wofi.
+# Sliders: volume (ALSA via ctypes libasound), brightness (sysfs, [10%, 100%]).
+# Toggles: Wi-Fi (NM gir), Bluetooth (BlueZ D-Bus), Do Not Disturb (dunstctl),
+# Auto-brightness, Keyboard (wvkbd), Airplane Mode, Show percentages.
+# Power menu via wofi. No CLI subprocesses for state probes (fast, native).
+import ctypes
 import os
-import re
 import subprocess
 
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
+try:
+    gi.require_version("NM", "1.0")
+    from gi.repository import NM
+except Exception:
+    NM = None
 from gi.repository import Gtk, Gio, GLib, Gtk4LayerShell
 
 BL = "/sys/class/backlight/backlight"
@@ -20,31 +26,21 @@ ENABLED = os.path.join(CFG, "enabled")
 MANUAL = os.path.join(CFG, "manual-until")
 SHOW_PCT = os.path.expanduser("~/.config/waybar/show-percent")
 BL_MIN_PCT = 10
-BAR_H = 44  # waybar height; popup drops below it
-
-
-def run(cmd, timeout=10):
-    try:
-        return subprocess.run(cmd, capture_output=True, text=True,
-                              timeout=timeout).stdout.strip()
-    except Exception:
-        return ""
-
-
-def read_int(path):
-    try:
-        return int(open(path).read().strip())
-    except (OSError, ValueError):
-        return None
-
+BAR_H = 36  # waybar height; popup drops below it
 
 # ---------- brightness ----------
 def max_bl():
-    return read_int(BL + "/max_brightness") or 248
+    try:
+        return int(open(BL + "/max_brightness").read().strip())
+    except (OSError, ValueError):
+        return 248
 
 
 def read_bl():
-    return read_int(BL + "/brightness") or 0
+    try:
+        return int(open(BL + "/brightness").read().strip())
+    except (OSError, ValueError):
+        return 0
 
 
 def set_bl(v):
@@ -55,44 +51,185 @@ def set_bl(v):
         pass
 
 
-# ---------- volume ----------
+# ---------- volume (ALSA via ctypes libasound) ----------
+_asound = None
+
+
+def _als():
+    global _asound
+    if _asound is None:
+        _asound = ctypes.CDLL("libasound.so.2")
+    return _asound
+
+
+def _mixer_open():
+    """Return (handle, selem_id) for the first 'Master' element, or None."""
+    try:
+        lib = _als()
+        lib.snd_mixer_open.restype = ctypes.c_int
+        lib.snd_mixer_open.argtypes = [ctypes.POINTER(ctypes.c_void_p),
+                                       ctypes.c_char_p, ctypes.c_int]
+        lib.snd_mixer_attach.restype = ctypes.c_int
+        lib.snd_mixer_attach.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.snd_mixer_selem_first_id.restype = ctypes.c_int
+        lib.snd_mixer_selem_first_id.argtypes = [ctypes.c_void_p,
+                                                 ctypes.POINTER(ctypes.c_void_p)]
+        lib.snd_mixer_selem_next_id.restype = ctypes.c_int
+        lib.snd_mixer_selem_next_id.argtypes = [ctypes.c_void_p,
+                                                ctypes.c_void_p]
+        lib.snd_mixer_selem_id_get_name.restype = ctypes.c_char_p
+        lib.snd_mixer_selem_id_get_name.argtypes = [ctypes.c_void_p]
+        lib.snd_mixer_find_selem.restype = ctypes.c_int
+        lib.snd_mixer_find_selem.argtypes = [ctypes.c_void_p,
+                                             ctypes.c_void_p, ctypes.c_void_p]
+        lib.snd_mixer_selem_get_playback_volume.restype = ctypes.c_int
+        lib.snd_mixer_selem_get_playback_volume.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
+        lib.snd_mixer_selem_set_playback_volume_all.restype = ctypes.c_int
+        lib.snd_mixer_selem_set_playback_volume_all.argtypes = [
+            ctypes.c_void_p, ctypes.c_int]
+        lib.snd_mixer_selem_get_playback_switch.restype = ctypes.c_int
+        lib.snd_mixer_selem_get_playback_switch.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
+        lib.snd_mixer_selem_set_playback_switch_all.restype = ctypes.c_int
+        lib.snd_mixer_selem_set_playback_switch_all.argtypes = [
+            ctypes.c_void_p, ctypes.c_int]
+        lib.snd_mixer_close.restype = ctypes.c_int
+        lib.snd_mixer_close.argtypes = [ctypes.c_void_p]
+
+        handle = ctypes.c_void_p()
+        if lib.snd_mixer_open(ctypes.byref(handle), b"default", 0) != 0:
+            return None, None
+        if lib.snd_mixer_attach(handle, b"default") != 0:
+            lib.snd_mixer_close(handle)
+            return None, None
+        sid = ctypes.c_void_p()
+        if lib.snd_mixer_selem_first_id(handle, ctypes.byref(sid)) != 0:
+            lib.snd_mixer_close(handle)
+            return None, None
+        while True:
+            if lib.snd_mixer_selem_id_get_name(sid) == b"Master":
+                elem = ctypes.c_void_p()
+                if lib.snd_mixer_find_selem(handle, sid, ctypes.byref(elem)) == 0:
+                    return handle, elem
+                break
+            if lib.snd_mixer_selem_next_id(handle, sid) != 0:
+                break
+        lib.snd_mixer_close(handle)
+        return None, None
+    except Exception:
+        return None, None
+
+
 def vol_get():
-    out = run(["amixer", "get", "Master"])
-    m = re.search(r"\[(\d+)%\]", out)
-    return (int(m.group(1)) if m else 0), ("[off]" in out)
+    """Return (percent, muted) for ALSA Master control."""
+    handle, elem = _mixer_open()
+    if handle is None:
+        return 0, False
+    try:
+        lib = _als()
+        vol = ctypes.c_int()
+        if lib.snd_mixer_selem_get_playback_volume(elem, 0, ctypes.byref(vol)) != 0:
+            return 0, False
+        sw = ctypes.c_int()
+        muted = False
+        if lib.snd_mixer_selem_get_playback_switch(elem, 0, ctypes.byref(sw)) == 0:
+            muted = (sw.value == 0)
+        maxv = 65536
+        return int(round(vol.value * 100 / maxv)), muted
+    finally:
+        try:
+            _als().snd_mixer_close(handle)
+        except Exception:
+            pass
 
 
 def vol_set(pct):
-    run(["amixer", "set", "Master", f"{pct}%"])
+    handle, elem = _mixer_open()
+    if handle is None:
+        return
+    try:
+        _als().snd_mixer_selem_set_playback_volume_all(
+            elem, int(round(pct * 65536 / 100)))
+    finally:
+        try:
+            _als().snd_mixer_close(handle)
+        except Exception:
+            pass
 
 
 def vol_mute(muted):
-    run(["amixer", "set", "Master", "mute" if muted else "unmute"])
+    handle, elem = _mixer_open()
+    if handle is None:
+        return
+    try:
+        _als().snd_mixer_selem_set_playback_switch_all(
+            elem, 0 if muted else 1)
+    finally:
+        try:
+            _als().snd_mixer_close(handle)
+        except Exception:
+            pass
 
 
 # ---------- toggles ----------
 def wifi_state():
-    """Return (on, ssid_or_None)."""
-    out = run(["nmcli", "-t", "-f", "WIFI", "general"])
-    on = out.strip() in ("on", "enabled")
-    ssid = None
-    if on:
-        conns = run(["nmcli", "-t", "-f", "NAME,TYPE",
-                     "connection", "show", "--active"])
-        for line in conns.splitlines():
-            name, _, typ = line.partition(":")
-            if typ == "802-11-wireless":
-                ssid = name
+    """Return (on, ssid_or_None) via NetworkManager gir."""
+    if NM is None:
+        return False, None
+    try:
+        client = NM.Client.new()
+        if not client.wireless_get_enabled():
+            return False, None
+        ssid = None
+        for dev in client.get_devices():
+            if isinstance(dev, NM.DeviceWifi):
+                if dev.get_state() == NM.DeviceState.ACTIVATED:
+                    ap = dev.get_active_access_point()
+                    if ap is not None:
+                        try:
+                            ssid = ap.get_ssid().get_data().decode("utf-8", "replace")
+                        except Exception:
+                            ssid = None
                 break
-    return on, ssid
+        return True, ssid
+    except Exception:
+        return False, None
+
+
+def _dbus_call(bus, dest, path, iface, method, in_sig, *args):
+    conn = Gio.bus_get_sync(bus, None)
+    proxy = Gio.DBusProxy.new_sync(conn, Gio.DBusProxyFlags.NONE, None,
+                                   dest, path, iface, None)
+    return proxy.call_sync(method, args, in_sig, "", -1, None)
 
 
 def bt_state():
-    return "Powered: yes" in run(["bluetoothctl", "show"], timeout=4)
+    try:
+        return bool(_dbus_call(Gio.BusType.SYSTEM, "org.bluez",
+                               "/org/bluez/hci0", "org.freedesktop.DBus.Properties",
+                               "Get", "ss", "org.bluez.Adapter1", "Powered")[0])
+    except Exception:
+        return False
+
+
+def bt_power(on):
+    try:
+        _dbus_call(Gio.BusType.SYSTEM, "org.bluez",
+                   "/org/bluez/hci0", "org.freedesktop.DBus.Properties",
+                   "Set", "ssv", "org.bluez.Adapter1", "Powered",
+                   GLib.Variant.new_boolean(on))
+    except Exception:
+        pass
 
 
 def dnd_state():
-    return run(["dunstctl", "is-paused"]).strip() == "true"
+    try:
+        return subprocess.run(["dunstctl", "is-paused"],
+                              capture_output=True, text=True, timeout=5
+                              ).stdout.strip() == "true"
+    except Exception:
+        return False
 
 
 def auto_state():
@@ -100,18 +237,28 @@ def auto_state():
 
 
 def kbd_state():
-    return bool(subprocess.run(["pgrep", "-x", "wvkbd-mobintl"],
-                               capture_output=True).returncode == 0)
+    for pid in os.listdir("/proc"):
+        if pid.isdigit():
+            try:
+                if open(f"/proc/{pid}/comm").read().strip() == "wvkbd-mobintl":
+                    return True
+            except OSError:
+                continue
+    return False
 
 
 def battery_pct():
-    return read_int(BAT + "/capacity") or 0
+    try:
+        return int(open(BAT + "/capacity").read().strip())
+    except (OSError, ValueError):
+        return 0
 
 
 class QuickSettings(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="Quick settings")
         self._vol_timeout = None
+        self._was_active = False
         Gtk4LayerShell.init_for_window(self)
         Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.OVERLAY)
         Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, True)
@@ -124,6 +271,14 @@ class QuickSettings(Gtk.ApplicationWindow):
         Gtk4LayerShell.set_namespace(self, "quick-settings")
         self.set_default_size(460, 540)
         self._build_ui()
+        self.connect("notify::is-active", self._on_active_changed)
+
+    def _on_active_changed(self, _win, _pspec):
+        # Close when focus leaves (click outside), like a GNOME menu.
+        if self.is_active():
+            self._was_active = True
+        elif self._was_active:
+            self.close()
 
     def _build_ui(self):
         css = Gtk.CssProvider()
@@ -161,7 +316,7 @@ class QuickSettings(Gtk.ApplicationWindow):
         power_btn.connect("clicked", self._on_power)
         top.append(power_btn)
 
-        # Volume slider (initial value from amixer)
+        # Volume slider (initial value from ALSA)
         vbox.append(self._make_label("Volume"))
         self.vol_scale = Gtk.Scale.new_with_range(
             Gtk.Orientation.HORIZONTAL, 0, 100, 1)
@@ -192,10 +347,21 @@ class QuickSettings(Gtk.ApplicationWindow):
         self._add_toggle(grid, 1, 2, "Airplane Mode", self._toggle_airplane)
         self._add_toggle(grid, 0, 3, "Show percentages", self._toggle_percent)
 
-        # Fast initial values (sysfs + amixer only; slow probes refresh later)
+        # Fast initial values (sysfs + ALSA only; slow probes refresh later)
         self.bright_scale.set_value(read_bl() * 100 // max_bl() if max_bl() else BL_MIN_PCT)
         pct, _muted = vol_get()
         self.vol_scale.set_value(pct)
+
+        # Escape closes
+        keyctl = Gtk.EventControllerKey()
+        keyctl.connect("key-pressed", self._on_key)
+        self.add_controller(keyctl)
+
+    def _on_key(self, _ctl, keyval, _keycode, _state):
+        if keyval == 65307:  # Escape
+            self.close()
+            return True
+        return False
 
     def _make_label(self, text):
         lab = Gtk.Label(label=text)
@@ -213,28 +379,18 @@ class QuickSettings(Gtk.ApplicationWindow):
         grid.attach(btn, col, row, 1, 1)
 
     def _refresh_all(self):
-        # Fast bits first (sysfs/amixer), then slow probes in parallel so
-        # toggles fill in within a few seconds instead of blocking each other.
         self.bat_pill.set_text(f"{battery_pct()}%")
-        pct, muted = vol_get()
-        self.vol_scale.set_value(pct)
-
-        import concurrent.futures
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-            f_wifi = ex.submit(wifi_state)
-            f_bt = ex.submit(bt_state)
-            f_dnd = ex.submit(dnd_state)
-            f_kbd = ex.submit(kbd_state)
-            wifi_on, _ssid = f_wifi.result()
-            bt_on = f_bt.result()
-            self._set_toggle("Wi-Fi", wifi_on)
-            self._set_toggle("Bluetooth", bt_on)
-            self._set_toggle("Auto-brightness", auto_state())
-            self._set_toggle("Do Not Disturb", f_dnd.result())
-            self._set_toggle("Keyboard", f_kbd.result())
-            self._set_toggle("Airplane Mode", not wifi_on and not bt_on)
-            self._set_toggle("Show percentages",
-                             os.path.exists(SHOW_PCT))
+        # Sequential on the main thread: NM.Client / GIO calls must not run
+        # in worker threads (g_main_context assertions + sluggish refresh).
+        wifi_on, _ssid = wifi_state()
+        bt_on = bt_state()
+        self._set_toggle("Wi-Fi", wifi_on)
+        self._set_toggle("Bluetooth", bt_on)
+        self._set_toggle("Auto-brightness", auto_state())
+        self._set_toggle("Do Not Disturb", dnd_state())
+        self._set_toggle("Keyboard", kbd_state())
+        self._set_toggle("Airplane Mode", not wifi_on and not bt_on)
+        self._set_toggle("Show percentages", os.path.exists(SHOW_PCT))
 
     def _set_toggle(self, name, on):
         btn = self.toggles.get(name)
@@ -246,10 +402,6 @@ class QuickSettings(Gtk.ApplicationWindow):
         btn.set_active(on)
         if hid:
             btn.handler_unblock(hid)
-
-    def _toggle_percent(self, btn):
-        run(["/home/user/.local/bin/waybar-percent-toggle"])
-        self._refresh_all()
 
     # ---------- sliders ----------
     def _on_brightness(self, scale):
@@ -269,12 +421,15 @@ class QuickSettings(Gtk.ApplicationWindow):
     # ---------- toggles ----------
     def _toggle_wifi(self, btn):
         on, _ = wifi_state()
-        run(["nmcli", "radio", "wifi", "off" if on else "on"])
+        try:
+            client = NM.Client.new()
+            client.wireless_set_enabled(not on)
+        except Exception:
+            pass
         self._refresh_all()
 
     def _toggle_bt(self, btn):
-        on = bt_state()
-        run(["bluetoothctl", "power", "off" if on else "on"], timeout=8)
+        bt_power(not bt_state())
         self._refresh_all()
 
     def _toggle_auto(self, btn):
@@ -286,31 +441,56 @@ class QuickSettings(Gtk.ApplicationWindow):
         self._refresh_all()
 
     def _toggle_dnd(self, btn):
-        run(["dunstctl", "resume" if dnd_state() else "pause"])
+        try:
+            subprocess.run(["dunstctl", "resume" if dnd_state() else "pause"],
+                           capture_output=True, timeout=5)
+        except Exception:
+            pass
         self._refresh_all()
 
     def _toggle_keyboard(self, btn):
-        run(["/home/user/.local/bin/toggle-keyboard"])
+        try:
+            subprocess.run(["/home/user/.local/bin/toggle-keyboard"],
+                           capture_output=True, timeout=5)
+        except Exception:
+            pass
         self._refresh_all()
 
     def _toggle_airplane(self, btn):
-        if wifi_state()[0] or bt_state():
-            run(["nmcli", "radio", "all", "off"])
-            run(["bluetoothctl", "power", "off"], timeout=8)
-        else:
-            run(["nmcli", "radio", "all", "on"])
-            run(["bluetoothctl", "power", "on"], timeout=8)
+        try:
+            client = NM.Client.new()
+            if wifi_state()[0] or bt_state():
+                client.wireless_set_enabled(False)
+                bt_power(False)
+            else:
+                client.wireless_set_enabled(True)
+                bt_power(True)
+        except Exception:
+            pass
+        self._refresh_all()
+
+    def _toggle_percent(self, btn):
+        try:
+            subprocess.run(["/home/user/.local/bin/waybar-percent-toggle"],
+                           capture_output=True, timeout=10)
+        except Exception:
+            pass
         self._refresh_all()
 
     def _on_power(self, btn):
-        choice = run(["wofi", "--dmenu", "--prompt", "Power:"],
-                     timeout=30)
+        choice = ""
+        try:
+            choice = subprocess.run(["wofi", "--dmenu", "--prompt", "Power:"],
+                                    capture_output=True, text=True,
+                                    timeout=30).stdout.strip()
+        except Exception:
+            pass
         if choice == "Suspend":
-            run(["systemctl", "suspend"])
+            subprocess.run(["systemctl", "suspend"])
         elif choice == "Reboot":
-            run(["systemctl", "reboot"])
+            subprocess.run(["systemctl", "reboot"])
         elif choice == "Power off":
-            run(["systemctl", "poweroff"])
+            subprocess.run(["systemctl", "poweroff"])
 
 
 class App(Gtk.Application):
@@ -320,6 +500,9 @@ class App(Gtk.Application):
 
     def do_activate(self):
         win = self.get_active_window()
+        if win is not None and win.is_visible():
+            win.close()
+            return
         if win is None:
             win = QuickSettings(self)
         win.present()
