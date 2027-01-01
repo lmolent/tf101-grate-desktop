@@ -36,6 +36,12 @@ chroot "$MNT/root" sh -c 'apk update && apk add \
     remmina netsurf gtk4-layer-shell python3 py3-gobject3 mesa-demos seatd \
     font-adwaita-mono-nerd postmarketos-ui-xfce4'
 
+echo "== pruning unused base apps =="
+# Leaf apps nothing depends on (apk del refuses if a package is still needed,
+# so this is safe). Firefox/epiphany/chromium are not in the base image;
+# they are listed anyway in case a future base image ships them.
+chroot "$MNT/root" sh -c 'for p in w3m xcalc sfeed clickclack ttyescape yt-dlp firefox epiphany chromium; do apk del --no-scripts "$p" 2>/dev/null || true; done'
+
 echo "== device groups for user =="
 chroot "$MNT/root" sh -c 'addgroup -S seat 2>/dev/null || true; \
     adduser user render 2>/dev/null || true; \
