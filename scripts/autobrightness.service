@@ -1,0 +1,11 @@
+[Unit]
+Description=Auto-brightness daemon (AL3000A ambient light sensor)
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/autobrightness.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

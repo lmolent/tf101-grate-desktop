@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+<menu id="root-menu" label="root-menu">
+  <menu id="Accessories" label="Accessories">
+    <item label="About Xfce">
+      <action name="Execute"><command>xfce4-about</command></action>
+    </item>
+    <item label="Application Finder">
+      <action name="Execute"><command>xfce4-appfinder</command></action>
+    </item>
+    <item label="Bulk Rename">
+      <action name="Execute"><command>thunar --bulk-rename</command></action>
+    </item>
+    <item label="File Manager">
+      <action name="Execute"><command>exo-open --launch FileManager</command></action>
+    </item>
+    <item label="Onboard">
+      <action name="Execute"><command>onboard</command></action>
+    </item>
+    <item label="Onboard Settings">
+      <action name="Execute"><command>onboard-settings</command></action>
+    </item>
+    <item label="Rotate Screen (TF101)">
+      <action name="Execute"><command>/usr/local/bin/rotate-toggle</command></action>
+    </item>
+    <item label="Run Program...">
+      <action name="Execute"><command>xfce4-appfinder --collapsed</command></action>
+    </item>
+    <item label="Terminal Emulator">
+      <action name="Execute"><command>exo-open --launch TerminalEmulator</command></action>
+    </item>
+    <item label="Thunar File Manager">
+      <action name="Execute"><command>thunar</command></action>
+    </item>
+  </menu> <!-- Accessories -->
+  <menu id="Internet" label="Internet">
+    <item label="Advanced Network Configuration">
+      <action name="Execute"><command>nm-connection-editor</command></action>
+    </item>
+    <item label="Mail Reader">
+      <action name="Execute"><command>exo-open --launch MailReader</command></action>
+    </item>
+    <item label="Remmina">
+      <action name="Execute"><command>remmina-file-wrapper</command></action>
+    </item>
+    <item label="Web Browser">
+      <action name="Execute"><command>exo-open --launch WebBrowser</command></action>
+    </item>
+  </menu> <!-- Internet -->
+  <menu id="Multimedia" label="Multimedia">
+    <item label="Volume Control">
+      <action name="Execute"><command>pavucontrol</command></action>
+    </item>
+  </menu> <!-- Multimedia -->
+  <menu id="Settings" label="Settings">
+    <item label="Accessibility">
+      <action name="Execute"><command>xfce4-accessibility-settings</command></action>
+    </item>
+    <item label="Advanced Network Configuration">
+      <action name="Execute"><command>nm-connection-editor</command></action>
+    </item>
+    <item label="Appearance">
+      <action name="Execute"><command>xfce4-appearance-settings</command></action>
+    </item>
+    <item label="Bluetooth Adapters">
+      <action name="Execute"><command>blueman-adapters</command></action>
+    </item>
+    <item label="Bluetooth Manager">
+      <action name="Execute"><command>blueman-manager</command></action>
+    </item>
+    <item label="Color Profiles">
+      <action name="Execute"><command>xfce4-color-settings</command></action>
+    </item>
+    <item label="Default Applications">
+      <action name="Execute"><command>xfce4-mime-settings</command></action>
+    </item>
+    <item label="Desktop">
+      <action name="Execute"><command>xfdesktop-settings</command></action>
+    </item>
+    <item label="Display">
+      <action name="Execute"><command>xfce4-display-settings</command></action>
+    </item>
+    <item label="Floating Xfce">
+      <action name="Execute"><command>/usr/libexec/xfce4-screensaver/floaters /usr/share/pixmaps/xfce-logo-white.svg</command></action>
+    </item>
+    <item label="Keyboard">
+      <action name="Execute"><command>xfce4-keyboard-settings</command></action>
+    </item>
+    <item label="Login Window">
+      <action name="Execute"><command>pkexec lightdm-settings</command></action>
+    </item>
+    <item label="Mouse and Touchpad">
+      <action name="Execute"><command>xfce4-mouse-settings</command></action>
+    </item>
+    <item label="Notifications">
+      <action name="Execute"><command>xfce4-notifyd-config</command></action>
+    </item>
+    <item label="Onboard Settings">
+      <action name="Execute"><command>onboard-settings</command></action>
+    </item>
+    <item label="Panel">
+      <action name="Execute"><command>xfce4-panel --preferences</command></action>
+    </item>
+    <item label="Pop art squares">
+      <action name="Execute"><command>/usr/libexec/xfce4-screensaver/popsquares</command></action>
+    </item>
+    <item label="Power Manager">
+      <action name="Execute"><command>xfce4-power-manager-settings</command></action>
+    </item>
+    <item label="Remmina">
+      <action name="Execute"><command>remmina-file-wrapper</command></action>
+    </item>
+    <item label="Removable Drives and Media">
+      <action name="Execute"><command>thunar-volman-settings</command></action>
+    </item>
+    <item label="Session and Startup">
+      <action name="Execute"><command>xfce4-session-settings</command></action>
+    </item>
+    <item label="Settings Editor">
+      <action name="Execute"><command>xfce4-settings-editor</command></action>
+    </item>
+    <item label="Settings Manager">
+      <action name="Execute"><command>xfce4-settings-manager</command></action>
+    </item>
+    <item label="Slideshow">
+      <action name="Execute"><command>/usr/libexec/xfce4-screensaver/slideshow</command></action>
+    </item>
+    <item label="Thunar Preferences">
+      <action name="Execute"><command>thunar-settings</command></action>
+    </item>
+    <item label="Volume Control">
+      <action name="Execute"><command>pavucontrol</command></action>
+    </item>
+    <item label="Window Manager">
+      <action name="Execute"><command>xfwm4-settings</command></action>
+    </item>
+    <item label="Window Manager Tweaks">
+      <action name="Execute"><command>xfwm4-tweaks-settings</command></action>
+    </item>
+    <item label="Workspaces">
+      <action name="Execute"><command>xfwm4-workspace-settings</command></action>
+    </item>
+    <item label="Xfce Screensaver">
+      <action name="Execute"><command>xfce4-screensaver-preferences</command></action>
+    </item>
+  </menu> <!-- Settings -->
+  <menu id="System" label="System">
+    <item label="Accessibility">
+      <action name="Execute"><command>xfce4-accessibility-settings</command></action>
+    </item>
+    <item label="Default Applications">
+      <action name="Execute"><command>xfce4-mime-settings</command></action>
+    </item>
+    <item label="Foot">
+      <action name="Execute"><command>foot</command></action>
+    </item>
+    <item label="Foot Client">
+      <action name="Execute"><command>footclient</command></action>
+    </item>
+    <item label="Foot Server">
+      <action name="Execute"><command>foot --server</command></action>
+    </item>
+    <item label="Log Out">
+      <action name="Execute"><command>xfce4-session-logout</command></action>
+    </item>
+    <item label="Login Window">
+      <action name="Execute"><command>pkexec lightdm-settings</command></action>
+    </item>
+    <item label="Session and Startup">
+      <action name="Execute"><command>xfce4-session-settings</command></action>
+    </item>
+    <item label="Thunar File Manager">
+      <action name="Execute"><command>thunar</command></action>
+    </item>
+    <item label="Xfce Terminal">
+      <action name="Execute"><command>xfce4-terminal</command></action>
+    </item>
+  </menu> <!-- System -->
+</menu> <!-- root-menu -->
+</openbox_menu>

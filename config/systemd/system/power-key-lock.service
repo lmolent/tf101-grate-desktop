@@ -1,0 +1,12 @@
+[Unit]
+Description=Power button to lock screen (no suspend on TF101)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/power-key-lock.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
