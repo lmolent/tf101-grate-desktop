@@ -3,8 +3,9 @@
 # Must be run as root (sudo): mounts the image and chroots into it.
 # Usage: sudo scripts/assemble-image.sh [path-to-tf101.img]
 set -e
-IMG="${1:-/home/lm/tmp/mesa-cross/tf101.img}"
-STAGE=/home/lm/tmp/mesa-cross/stage/usr/local/lib
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+IMG="${1:-$REPO/build/tf101.img}"
+STAGE="$REPO/build/stage/usr/local/lib"
 MNT=/mnt/tf101
 [ -f "$IMG" ] || { echo "image not found: $IMG"; exit 1; }
 [ "$(id -u)" = "0" ] || { echo "run as root (sudo)"; exit 1; }
@@ -39,9 +40,9 @@ find "$MNT/root/home/user/grate-mesa/lib" -maxdepth 1 -type f ! -name '*.so*' \
     ! -name '*.so.*' -delete 2>/dev/null || true
 
 echo "== installing session files =="
-cp /home/lm/tmp/tf101/scripts/labwc-grate-session "$MNT/root/usr/local/bin/" 2>/dev/null || \
+cp "$REPO/scripts/labwc-grate-session" "$MNT/root/usr/local/bin/" 2>/dev/null || \
     echo "WARN: scripts/labwc-grate-session missing (create it first)"
-cp /home/lm/tmp/tf101/config/wayland-sessions/labwc-grate.desktop \
+cp "$REPO/config/wayland-sessions/labwc-grate.desktop" \
     "$MNT/root/usr/share/wayland-sessions/" 2>/dev/null || \
     echo "WARN: labwc-grate.desktop missing (create it first)"
 # lightdm: autologin into labwc-grate, keep xfce as fallback
@@ -52,19 +53,19 @@ printf '[Seat:*]\nautologin-user=user\nautologin-session=labwc-grate\nuser-sessi
 echo "== installing user configs and scripts =="
 mkdir -p "$MNT/root/home/user/.config/labwc" "$MNT/root/home/user/.config/waybar" \
          "$MNT/root/home/user/.config/systemd/user" "$MNT/root/home/user/.local/bin"
-cp /home/lm/tmp/tf101/config/labwc/rc.xml "$MNT/root/home/user/.config/labwc/rc.xml"
-cp /home/lm/tmp/tf101/config/labwc/autostart "$MNT/root/home/user/.config/labwc/autostart"
+cp "$REPO/config/labwc/rc.xml" "$MNT/root/home/user/.config/labwc/rc.xml"
+cp "$REPO/config/labwc/autostart" "$MNT/root/home/user/.config/labwc/autostart"
 chmod +x "$MNT/root/home/user/.config/labwc/autostart"
-cp /home/lm/tmp/tf101/config/waybar/config "$MNT/root/home/user/.config/waybar/config"
-cp /home/lm/tmp/tf101/config/waybar/style.css "$MNT/root/home/user/.config/waybar/style.css"
-cp /home/lm/tmp/tf101/scripts/*.py /home/lm/tmp/tf101/scripts/bright-step \
-   /home/lm/tmp/tf101/scripts/autobrightness-toggle /home/lm/tmp/tf101/scripts/activities \
-   /home/lm/tmp/tf101/scripts/quick-settings /home/lm/tmp/tf101/scripts/toggle-keyboard \
-   /home/lm/tmp/tf101/scripts/net-status.py /home/lm/tmp/tf101/scripts/vol-status.py \
-   /home/lm/tmp/tf101/scripts/battery-status.py /home/lm/tmp/tf101/scripts/waybar-percent-toggle \
+cp "$REPO/config/waybar/config" "$MNT/root/home/user/.config/waybar/config"
+cp "$REPO/config/waybar/style.css" "$MNT/root/home/user/.config/waybar/style.css"
+cp "$REPO/scripts/*.py" "$REPO/scripts/bright-step" \
+   "$REPO/scripts/autobrightness-toggle" "$REPO/scripts/activities" \
+   "$REPO/scripts/quick-settings" "$REPO/scripts/toggle-keyboard" \
+   "$REPO/scripts/net-status.py" "$REPO/scripts/vol-status.py" \
+   "$REPO/scripts/battery-status.py" "$REPO/scripts/waybar-percent-toggle" \
    "$MNT/root/home/user/.local/bin/" 2>/dev/null || true
 chmod +x "$MNT/root/home/user/.local/bin/"* 2>/dev/null || true
-cp /home/lm/tmp/tf101/scripts/autobrightness.service \
+cp "$REPO/scripts/autobrightness.service" \
     "$MNT/root/home/user/.config/systemd/user/autobrightness.service" 2>/dev/null || true
 # home files owned by uid 10000 (pmOS default user)
 chown -R 10000:10000 "$MNT/root/home/user" 2>/dev/null || true
