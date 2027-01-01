@@ -1,0 +1,17 @@
+#!/bin/sh
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+LOG=/tmp/labwc-session.log
+{
+  echo "=== labwc-grate-session $(date) ==="
+  echo "user=$(id -un) uid=$(id -u) groups=$(id -Gn)"
+  echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR XDG_SESSION_TYPE=$XDG_SESSION_TYPE XDG_SEAT=$XDG_SEAT"
+  echo "DISPLAY=$DISPLAY WAYLAND_DISPLAY=$WAYLAND_DISPLAY"
+  echo "seatd_running=$(pgrep -x seatd | wc -l)"
+  echo "LD_LIBRARY_PATH will be /home/user/grate-mesa/lib"
+} > $LOG 2>&1
+export LD_LIBRARY_PATH=/home/user/grate-mesa/lib
+export GBM_BACKENDS_PATH=/home/user/grate-mesa/lib
+export LIBGL_DRIVERS_PATH=/home/user/grate-mesa/lib
+echo "--- labwc output ---" >> $LOG
+labwc "$@" >> $LOG 2>&1
+echo "--- labwc exited rc=$? ---" >> $LOG

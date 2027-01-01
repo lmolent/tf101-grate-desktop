@@ -177,13 +177,11 @@ $(PREFIX)/tf101.img.xz:
 
 image: mesa $(PREFIX)/tf101.img.xz
 	@command -v sudo >/dev/null || { echo "image target needs sudo for mounts/chroot"; exit 1; }
-	@sudo rm -rf $(PREFIX)/img-root && sudo mkdir -p $(PREFIX)/img-root
-	sudo xz -dc $(PREFIX)/tf101.img.xz | sudo dd of=$(PREFIX)/tf101.img bs=4M status=progress
-	@sudo losetup -fP --show $(PREFIX)/tf101.img 2>/dev/null || echo "loop mount: mount the root partition manually, then chroot"
-	@echo "TODO: mount root partition, chroot, apk add linux-postmarketos-grate,"
-	@echo "      copy stage/usr/local/lib -> /home/user/grate-mesa/lib,"
-	@echo "      install session files + configs + scripts, set lightdm autologin."
-	@echo "Verify extlinux.conf after kernel install before flashing."
+	@if [ ! -f $(PREFIX)/tf101.img ]; then \
+		echo "decompressing image..."; xz -dc $(PREFIX)/tf101.img.xz > $(PREFIX)/tf101.img; fi
+	@if [ ! -f $(PREFIX)/tf101.img ]; then echo "decompress failed"; exit 1; fi
+	sudo scripts/assemble-image.sh $(PREFIX)/tf101.img
+	@echo "Image assembled at $(PREFIX)/tf101.img. Flash with: sudo make flash DEVICE=<device>"
 
 flash:
 	@if [ "$$CONFIRM" != "1" ]; then echo "Refusing to flash without CONFIRM=1"; exit 1; fi

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Toggle wvkbd-mobintl on-screen keyboard (touch fallback for hw keyboard)
+if pgrep -x wvkbd-mobintl >/dev/null 2>&1; then
+	pkill -x wvkbd-mobintl
+else
+	wvkbd-mobintl &
+fi

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=labwc (grate 3D)
+Comment=labwc + Tegra 20 grate 3D acceleration
+Exec=/usr/local/bin/labwc-grate-session
+Icon=labwc
+Type=Application
