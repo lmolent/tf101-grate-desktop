@@ -34,7 +34,8 @@ chroot "$MNT/root" sh -c 'apk update && apk add \
     labwc labwc-menu-generator lightdm lightdm-gtk-greeter \
     waybar foot wofi swaybg dunst wvkbd \
     remmina netsurf gtk4-layer-shell python3 py3-gobject3 mesa-demos seatd \
-    font-adwaita-mono-nerd postmarketos-ui-xfce4'
+    font-adwaita-mono-nerd postmarketos-ui-xfce4 \
+    tmux vim git'
 
 echo "== pruning unused base apps =="
 # Leaf apps nothing depends on (apk del refuses if a package is still needed,
