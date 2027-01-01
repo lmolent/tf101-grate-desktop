@@ -40,7 +40,7 @@ echo "== pruning unused base apps =="
 # Leaf apps nothing depends on (apk del refuses if a package is still needed,
 # so this is safe). Firefox/epiphany/chromium are not in the base image;
 # they are listed anyway in case a future base image ships them.
-chroot "$MNT/root" sh -c 'for p in w3m xcalc sfeed clickclack ttyescape yt-dlp firefox epiphany chromium; do apk del --no-scripts "$p" 2>/dev/null || true; done'
+chroot "$MNT/root" sh -c 'for p in w3m xcalc sfeed clickclack ttyescape firefox epiphany chromium; do apk del --no-scripts "$p" 2>/dev/null || true; done'
 
 echo "== device groups for user =="
 chroot "$MNT/root" sh -c 'addgroup -S seat 2>/dev/null || true; \
