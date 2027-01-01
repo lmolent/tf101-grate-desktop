@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!-- TF101 tablet: AI-terminal + RDP desktop.
+     Super+T terminal, Super+D launcher, Super+K on-screen keyboard, Super+Q close.
+     <default/> keeps labwc defaults (A-Tab window switch, W-arrows snap, volume keys). -->
+<labwc_config>
+  <keyboard>
+    <default />
+    <keybind key="W-t">
+      <action name="Execute" command="foot"/>
+    </keybind>
+    <keybind key="W-Return">
+      <action name="Execute" command="foot"/>
+    </keybind>
+    <keybind key="W-d">
+      <action name="Execute" command="wofi --show drun"/>
+    </keybind>
+    <keybind key="W-k">
+      <action name="Execute" command="/home/user/.local/bin/toggle-keyboard"/>
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close"/>
+    </keybind>
+    <keybind key="W-S-Up">
+      <action name="Execute" command="/home/user/.local/bin/bright-step +"/>
+    </keybind>
+    <keybind key="W-S-Down">
+      <action name="Execute" command="/home/user/.local/bin/bright-step -"/>
+    </keybind>
+    <keybind key="F4">
+      <action name="Execute" command="/home/user/.local/bin/bright-step -"/>
+    </keybind>
+    <keybind key="F5">
+      <action name="Execute" command="/home/user/.local/bin/bright-step +"/>
+    </keybind>
+    <keybind key="F6">
+      <action name="Execute" command="/home/user/.local/bin/autobrightness-toggle"/>
+    </keybind>
+  </keyboard>
+  <libinput>
+    <device category="touchpad">
+      <scrollMethod>twofinger</scrollMethod>
+      <naturalScroll>yes</naturalScroll>
+    </device>
+  </libinput>
+  <mouse>
+    <default />
+    <context name="Root">
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu"/>
+      </mousebind>
+    </context>
+  </mouse>
+</labwc_config>

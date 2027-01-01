@@ -1,0 +1,11 @@
+#!/bin/sh
+# Toggle auto-brightness on/off (F6). State file: ~/.config/autobrightness/enabled
+f=~/.config/autobrightness/enabled
+mkdir -p ~/.config/autobrightness
+if [ -f "$f" ]; then
+    rm -f "$f"
+    echo "Auto-brightness: OFF" | dunstify -a autobrightness 2>/dev/null || true
+else
+    : > "$f"
+    echo "Auto-brightness: ON" | dunstify -a autobrightness 2>/dev/null || true
+fi

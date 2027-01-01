@@ -1,0 +1,5 @@
+#!/bin/sh
+# TF101 tablet session autostart (labwc-grate)
+swaybg -i /usr/share/wallpapers/postmarketos.jpg -m fill &
+dunst &
+waybar &

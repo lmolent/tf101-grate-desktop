@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+# Toggle icon-only vs icon+value in the waybar config and restart waybar.
+# Custom modules (wifi/volume/battery) read ~/.config/waybar/show-percent
+# at exec time; only the built-in backlight module needs a config rewrite.
+import json
+import os
+import subprocess
+
+CFG = os.path.expanduser("~/.config/waybar/config")
+FLAG = os.path.expanduser("~/.config/waybar/show-percent")
+ICON = chr(0xF00DF)  # nf-md-brightness_6
+
+with open(CFG) as f:
+    cfg = json.load(f)
+
+if os.path.exists(FLAG):
+    os.remove(FLAG)
+    cfg["backlight"]["format"] = ICON
+    state = "icons only"
+else:
+    open(FLAG, "w").close()
+    cfg["backlight"]["format"] = f"{ICON} {{percent}}%"
+    state = "icons + values"
+
+with open(CFG, "w") as f:
+    json.dump(cfg, f, indent=2)
+
+env = dict(os.environ, XDG_RUNTIME_DIR=f"/run/user/{os.getuid()}")
+subprocess.run(["systemctl", "--user", "restart", "waybar-bar.service"],
+               env=env, timeout=10)
+print(state)

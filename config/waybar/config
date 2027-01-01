@@ -1,0 +1,71 @@
+{
+  "layer": "bottom",
+  "position": "top",
+  "height": 44,
+  "modules-left": [
+    "custom/launcher",
+    "wlr/taskbar"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "custom/keyboard",
+    "custom/wifi",
+    "custom/volume",
+    "backlight",
+    "custom/battery"
+  ],
+  "custom/launcher": {
+    "format": "Activities",
+    "on-click": "wofi --show drun",
+    "tooltip": "Activities (Super+D)"
+  },
+  "custom/keyboard": {
+    "format": "\udb80\udf0c",
+    "on-click": "/home/user/.local/bin/toggle-keyboard",
+    "tooltip": "On-screen keyboard (Super+K)"
+  },
+  "wlr/taskbar": {
+    "icon-size": 16,
+    "tooltip-format": "{}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "all-outputs": false
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "interval": 30,
+    "tooltip": true
+  },
+  "custom/wifi": {
+    "exec": "/home/user/.local/bin/net-status.py",
+    "interval": 15,
+    "format": "{}",
+    "tooltip": "Wi-Fi - open Quick settings",
+    "on-click": "/home/user/.local/bin/quick-settings"
+  },
+  "custom/volume": {
+    "exec": "/home/user/.local/bin/vol-status.py",
+    "interval": 2,
+    "format": "{}",
+    "tooltip": "Volume - open Quick settings",
+    "on-click": "/home/user/.local/bin/quick-settings"
+  },
+  "backlight": {
+    "device": "backlight",
+    "format": "\udb80\udcdf",
+    "tooltip": "Brightness - open Quick settings",
+    "on-scroll-up": "/home/user/.local/bin/bright-step +",
+    "on-scroll-down": "/home/user/.local/bin/bright-step -",
+    "on-click": "/home/user/.local/bin/quick-settings",
+    "on-click-right": "/home/user/.local/bin/quick-settings"
+  },
+  "custom/battery": {
+    "exec": "/home/user/.local/bin/battery-status.py",
+    "interval": 30,
+    "format": "{}",
+    "tooltip": "Battery - open Quick settings",
+    "on-click": "/home/user/.local/bin/quick-settings"
+  }
+}

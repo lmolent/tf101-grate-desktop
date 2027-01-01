@@ -1,0 +1,56 @@
+* {
+    font-family: "DejaVu Sans", "Adwaita Sans", sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    min-height: 0;
+}
+
+window#waybar {
+    background-color: rgba(18, 20, 28, 0.94);
+    color: #e8eaf0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+window#waybar button {
+    padding: 2px 12px;
+    margin: 3px 2px;
+    border-radius: 5px;
+    background: transparent;
+    border: none;
+    color: inherit;
+}
+
+window#waybar button:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+#taskbar button {
+    padding: 2px 8px;
+}
+
+window#waybar #custom-launcher {
+    padding: 4px 10px;
+    margin: 3px 3px 3px 4px;
+}
+
+#clock {
+    padding: 0 10px;
+}
+
+/* Status icons (Nerd Font, monochrome): uniform size, close spacing (HIG 6px scale). */
+#custom-keyboard,
+#custom-wifi,
+#custom-volume,
+#backlight,
+#custom-battery {
+    font-family: "AdwaitaMono Nerd Font";
+    font-size: 18px;
+}
+window#waybar #custom-keyboard,
+window#waybar #custom-wifi,
+window#waybar #custom-volume,
+window#waybar #backlight,
+window#waybar #custom-battery {
+    padding: 4px 6px;
+    margin: 3px 2px;
+}

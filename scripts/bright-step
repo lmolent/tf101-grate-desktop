@@ -1,0 +1,20 @@
+#!/bin/sh
+# bright-step: change backlight by 10% of max, clamped to [10%, 100%].
+# Prevents brightness reaching 0 (at 0 the dock keyboard input is gated).
+# Usage: bright-step + | -
+# Also marks a 60s manual override so the auto-brightness daemon leaves it alone.
+b=/sys/class/backlight/backlight
+cur=$(cat $b/brightness 2>/dev/null) || exit 1
+max=$(cat $b/max_brightness 2>/dev/null) || exit 1
+step=$((max / 10))
+min=$((max / 10))
+if [ "$1" = "+" ]; then
+    new=$((cur + step))
+    [ "$new" -gt "$max" ] && new=$max
+else
+    new=$((cur - step))
+    [ "$new" -lt "$min" ] && new=$min
+fi
+echo "$new" > $b/brightness
+mkdir -p ~/.config/autobrightness
+echo $(( $(date +%s) + 60 )) > ~/.config/autobrightness/manual-until
